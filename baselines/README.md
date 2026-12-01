@@ -23,6 +23,7 @@ Each baseline is a standalone predictor under `baselines/<name>/` that emits a
 | `wavlm_large_anchor` | Frozen WavLM-Large, windowed AR decoder (ANCHOR-adapted) |
 | `gemini_vad` | Gemini Live full-duplex sessions, VAD readout over output audio |
 | `moshi_vad` | Moshi full-duplex sessions, VAD readout over output audio |
+| `vad_logistic` | v2 only: logistic regression over Silero VAD of both channels, the floor for the [v2 track](../docs/V2.md) |
 | TODO: `dualturn` | Stub: model code present, no submission yet |
 
 Details, checkpoints, and exact reproduction commands live in each baseline's

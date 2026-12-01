@@ -25,6 +25,9 @@ baselines/gemini_vad/.vad_cache/
 
 # Moshi VAD readout: per-file pyannote segmentation-score cache (local only)
 baselines/moshi_vad/.vad_cache/
+
+# VAD-only v2 baseline: Silero track cache (local only)
+baselines/vad_logistic/.vad_cache/
 baselines/**/*probs*.json
 baselines/gpt_live_1/recordings/
 baselines/gpt_live_1/.vad_cache/

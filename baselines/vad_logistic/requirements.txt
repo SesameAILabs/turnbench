@@ -1,0 +1,4 @@
+# vad.py only; predict.py needs just the turnbench environment
+torch==2.7.0
+torchaudio==2.7.0
+silero-vad==6.2.1
