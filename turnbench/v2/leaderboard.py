@@ -22,20 +22,34 @@ from rich.table import Table
 from turnbench.data import DEV_DATASET, GOLD_DATASET, Dataset, conversation, conversation_ids, resolve_dataset
 from turnbench.durations import load_durations
 from turnbench.probs import BASELINES_DIR
-from turnbench.sweep import load_probs, validate_probs
+from turnbench.sweep import ProbsFile, load_probs, validate_probs
 from turnbench.v2.points import PRIMARY_OFFSET_S, ConversationGold, conversation_gold, eot_points, int_points
 from turnbench.v2.score import OFFSETS_S, TaskItems, best_threshold, score_probs, speaker_arrays
 
 TASKS = ("eot", "int")
+# v2 reads, on the onset speaker's channel, how likely that speaker is to take the
+# floor. These baselines' INT files hold the complement: wavlm_large_anchor's is
+# 1 - P(C), a drop in the speaker's continuation probability (its v1 trigger), so
+# v2 scores P(C) = 1 - value.
+INT_COMPLEMENT = ("wavlm_large_anchor",)
 
 
 def golds_for(dataset: Dataset) -> dict[str, ConversationGold]:
     return {cid: conversation_gold(conversation(dataset, cid)) for cid in conversation_ids(dataset)}
 
 
-def dev_threshold(golds: dict[str, ConversationGold], path: Path, task: str) -> float:
-    """The baseline's declared threshold: best balanced accuracy on the dev points."""
+def load_v2_probs(name: str, path: Path, task: str) -> ProbsFile:
     probs = load_probs(path)
+    if task == "int" and name in INT_COMPLEMENT:
+        for entry in probs.probs:
+            for speaker in (entry.speaker_1, entry.speaker_2):
+                speaker.prob = [1.0 - value for value in speaker.prob]
+    return probs
+
+
+def dev_threshold(golds: dict[str, ConversationGold], name: str, task: str) -> float:
+    """The baseline's declared threshold: best balanced accuracy on the dev points."""
+    probs = load_v2_probs(name, BASELINES_DIR / name / f"probs-{task}.json", task)
     validate_probs(probs, load_durations("dev"))
     arrays = speaker_arrays(probs)
     make = eot_points if task == "eot" else int_points
@@ -52,8 +66,8 @@ def baselines_with_probs() -> list[str]:
 
 def entry(dev_golds, test_golds, test_dataset, name: str) -> dict:
     directory = BASELINES_DIR / name
-    thresholds = {task: dev_threshold(dev_golds, directory / f"probs-{task}.json", task) for task in TASKS}
-    test = {task: load_probs(directory / f"probs-test-{task}.json") for task in TASKS}
+    thresholds = {task: dev_threshold(dev_golds, name, task) for task in TASKS}
+    test = {task: load_v2_probs(name, directory / f"probs-test-{task}.json", task) for task in TASKS}
     for probs in test.values():
         validate_probs(probs, load_durations("test"))
     scores = score_probs(test_dataset, test["eot"], test["int"], thresholds["eot"], thresholds["int"], golds=test_golds)

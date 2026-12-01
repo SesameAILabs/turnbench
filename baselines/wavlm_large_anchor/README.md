@@ -28,6 +28,10 @@ prediction at 200 ms. Declared lookahead: **0 ms**.
   probability. P(I) alone is too sparse for this model; 1-P(C) captures the
   same event more reliably.
 
+On the [v2 track](../../docs/V2.md), which reads the onset speaker's channel for
+"is this speaker taking the floor?", INT is scored as P(C) = 1 - the
+`probs-int` value (`INT_COMPLEMENT` in `turnbench/v2/leaderboard.py`).
+
 ## Operating point (rule 2: highest recall at fp_rate ≤ 0.1)
 
 ```
