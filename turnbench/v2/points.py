@@ -8,20 +8,24 @@ binary item and both classes pass through the SAME filter, so cues such as
 "the other speaker is making a sound" or "the pause is short" carry no
 information on their own:
 
-    EOT  — d seconds after a speaker's offset (the end of a Turn segment), kept
-           only if BOTH speakers are silent over [t, t + max(d, MIN_SILENCE_S)].
+    EOT  — d seconds after a speaker's offset t, kept only if NO annotated
+           sound of either speaker overlaps (t + 10 ms, t + max(d, MIN_SILENCE_S)).
            Shift (the floor passes: a v1 EOT positive) vs hold (the speaker
            resumes: a v1 mid-turn pause).
-    INT  — d seconds after a listener onset, kept only if BOTH speakers are
-           vocal at t + d. Interruption (a v1 INT positive) vs backchannel /
-           non-content (a v1 INT negative).
+    INT  — d seconds after a listener's onset o during the other speaker's Turn
+           segment, kept only if BOTH are still vocal through o + d: the
+           speaker's sound that spans o, and the listener's sound that starts
+           at o (within 20 ms), both last until o + d. Interruption (a v1 INT
+           positive) vs backchannel / non-content (a v1 INT negative).
 
-"Vocal" is any majority-agreed annotated sound of that speaker: label-view
-events (Turn, Interruption, Backchannel, NonContent, Laughter, ...) plus the
-turn-view Turn segments. The candidate shifts, holds, interruptions and
-backchannels are exactly the v1 event sets from turnbench/gold.py, so v2 reuses
-the v1 gold unchanged, and the filter is the mutual-silence / both-vocal check
-alone, as in Skantze's protocol.
+A sound is any majority-agreed annotated event of either view: label-view
+events (Turn, Interruption, Backchannel, NonContent, Laughter, ...) and
+turn-view events. The candidate shifts, holds, interruptions and backchannels
+are exactly the v1 event sets from turnbench/gold.py, so v2 reuses the v1 gold
+unchanged. Items whose decision falls past the end of the recording are
+dropped. These are the definitions of Skantze's decision_table.py
+(github.com/gabriel-skantze/turnbench-shortcuts), and the dev counts match his
+Table 2.
 
 The test points are hidden: they are derived from the private test gold at
 scoring time, so a submission must provide probabilities for every frame.
@@ -51,19 +55,21 @@ from turnbench.gold import (
     build_conversation_events,
     collect_turns,
     consensus_for_conversation,
-    merge_intervals,
 )
 
 # Decision offsets (s) after the offset / onset. PRIMARY_OFFSET_S ranks; the
-# others report anticipation (EOT +0) and later decisions (+0.5).
+# others report anticipation (+0) and later decisions (+0.5).
 EOT_OFFSETS_S = (0.0, 0.2, 0.5)
-INT_OFFSETS_S = (0.2, 0.5)
+INT_OFFSETS_S = (0.0, 0.2, 0.5)
 PRIMARY_OFFSET_S = 0.2
 # An EOT item needs at least this much mutual silence after the offset, whatever
 # the decision offset, so +0 and +0.2 score the same items.
 MIN_SILENCE_S = 0.2
-# Labels that are not a sound of the speaker.
-NON_VOCAL_LABELS = ("AwkwardSilence",)
+# Annotated boundaries are only exact to the annotation: a sound ending within
+# this long after an EOT offset does not break the silence, and a listener sound
+# starting within this long after an INT onset is the onset's own sound.
+EOT_OFFSET_TOLERANCE_S = 0.01
+INT_ONSET_TOLERANCE_S = 0.02
 
 
 @dataclass(frozen=True)
@@ -86,12 +92,14 @@ class DecisionPoint:
 
 @dataclass(frozen=True)
 class ConversationGold:
-    """What v2 needs from one conversation's gold: the v1 event sets and each
-    speaker's merged vocal intervals and Turn segments."""
+    """What v2 needs from one conversation's gold: the v1 event sets, each
+    speaker's annotated sounds (one interval per consensus event of either view,
+    unmerged) and Turn segments, and the recording's duration."""
 
     events: ConversationEvents
     vocal: dict[int, list[tuple[float, float]]]
     turn_segments: dict[int, list[tuple[float, float]]]
+    duration_s: float
 
 
 def conversation_gold(conv: Conversation) -> ConversationGold:
@@ -106,30 +114,20 @@ def conversation_gold(conv: Conversation) -> ConversationGold:
         for speaker in SPEAKERS
     }
     vocal = {
-        speaker: merge_intervals(
-            [
-                (event.start, event.end)
-                for event in events
-                if event.speaker == speaker and event.label not in NON_VOCAL_LABELS
-            ]
-            + turn_segments[speaker]
-        )
+        speaker: [(event.start, event.end) for event in events + turn_events if event.speaker == speaker]
         for speaker in SPEAKERS
     }
     return ConversationGold(
         events=build_conversation_events(views),
         vocal=vocal,
         turn_segments=turn_segments,
+        duration_s=conv.duration_s,
     )
 
 
 def sounds_in(intervals: list[tuple[float, float]], start: float, end: float) -> bool:
     """Any interval overlapping the open span (start, end)."""
     return any(lo < end and hi > start for lo, hi in intervals)
-
-
-def vocal_at(intervals: list[tuple[float, float]], time_s: float) -> bool:
-    return any(lo <= time_s < hi for lo, hi in intervals)
 
 
 def eot_points(gold: ConversationGold, offset_s: float) -> list[DecisionPoint]:
@@ -142,7 +140,7 @@ def eot_points(gold: ConversationGold, offset_s: float) -> list[DecisionPoint]:
     points = []
     for speaker, anchor_s, label in sorted(set(candidates)):
         end = anchor_s + silence_s
-        if sounds_in(gold.vocal[speaker], anchor_s, end) or sounds_in(gold.vocal[3 - speaker], anchor_s, end):
+        if end > gold.duration_s or sounds_in(gold.vocal[1] + gold.vocal[2], anchor_s + EOT_OFFSET_TOLERANCE_S, end):
             continue
         points.append(DecisionPoint("eot", speaker, anchor_s, offset_s, label))
     return points
@@ -150,14 +148,22 @@ def eot_points(gold: ConversationGold, offset_s: float) -> list[DecisionPoint]:
 
 def int_points(gold: ConversationGold, offset_s: float) -> list[DecisionPoint]:
     """Interruption vs backchannel / non-content items at `offset_s` after each
-    listener onset, kept when both speakers are vocal at the decision point."""
+    listener onset during the other speaker's Turn segment, kept when both are
+    still vocal through the decision point."""
     candidates = [(anchor.speaker, anchor.time_s, 1) for anchor in gold.events.int_positive_events] + [
         (span.speaker, span.start, 0) for span in gold.events.int_negative_spans
     ]
     points = []
     for speaker, anchor_s, label in sorted(set(candidates)):
-        time_s = anchor_s + offset_s
-        if not (vocal_at(gold.vocal[speaker], time_s) and vocal_at(gold.vocal[3 - speaker], time_s)):
+        other = 3 - speaker
+        if anchor_s + offset_s > gold.duration_s or not any(lo < anchor_s < hi for lo, hi in gold.turn_segments[other]):
+            continue
+        other_until = max((hi for lo, hi in gold.vocal[other] if lo < anchor_s < hi), default=anchor_s)
+        own_until = max(
+            (hi for lo, hi in gold.vocal[speaker] if lo <= anchor_s + INT_ONSET_TOLERANCE_S and hi > anchor_s),
+            default=anchor_s,
+        )
+        if other_until - anchor_s < offset_s or own_until - anchor_s < offset_s:
             continue
         points.append(DecisionPoint("int", speaker, anchor_s, offset_s, label))
     return points

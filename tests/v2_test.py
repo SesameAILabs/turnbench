@@ -29,6 +29,7 @@ def gold(
     vocal1=(),
     vocal2=(),
     turns1=(),
+    duration_s=100.0,
 ) -> ConversationGold:
     events = ConversationEvents(
         eot_positive_events=[AnchorEvent(s, t) for s, t in eot_pos],
@@ -42,6 +43,7 @@ def gold(
         events=events,
         vocal={1: list(vocal1), 2: list(vocal2)},
         turn_segments={1: list(turns1), 2: []},
+        duration_s=duration_s,
     )
 
 
@@ -89,19 +91,67 @@ def test_eot_hold_cut_short_by_v1_kept_while_silent():
     assert eot_points(g, 0.2) == [DecisionPoint("eot", 1, 2.0, 0.2, 0)]
 
 
-def test_int_kept_only_when_both_vocal_at_decision_point():
+def test_eot_sound_ending_just_after_offset_tolerated():
+    # Speaker 2's sound ends 5 ms after speaker 1's offset: within the boundary
+    # tolerance, so the silence holds. One ending 50 ms after does not.
+    g = gold(eot_neg=[(1, 2.0, 3.0), (1, 6.0, 7.0)], vocal1=[(0.0, 2.0), (3.0, 6.0)], vocal2=[(1.5, 2.005), (5.5, 6.05)])
+
+    assert [p.anchor_s for p in eot_points(g, 0.2)] == [2.0]
+
+
+def test_eot_silence_past_end_of_recording_dropped():
+    # The last turn end of a recording that stops 0.1 s later cannot be read at
+    # +0.2, and nobody can take the floor; at +0 it still needs the 0.2 s silence.
+    g = gold(eot_pos=[(1, 9.9)], vocal1=[(0.0, 9.9)], duration_s=10.0)
+
+    assert eot_points(g, 0.0) == []
+    assert eot_points(g, 0.2) == []
+
+
+def test_int_kept_only_when_both_vocal_through_decision_point():
     # Speaker 1 holds the floor 0-10 s. Speaker 2: an interruption at 2 s (still
     # talking at +0.2), a backchannel at 5 s (still vocal at +0.2), and a 0.1 s
-    # backchannel at 8 s (silent again by +0.2) which is dropped.
+    # backchannel at 8 s (silent again by +0.2) which is dropped. All three count
+    # at +0.
     g = gold(
         int_pos=[(2, 2.0)],
         int_neg=[(2, 5.0, 5.4), (2, 8.0, 8.1)],
         vocal1=[(0.0, 10.0)],
         vocal2=[(2.0, 4.0), (5.0, 5.4), (8.0, 8.1)],
+        turns1=[(0.0, 10.0)],
     )
 
+    assert [p.anchor_s for p in int_points(g, 0.0)] == [2.0, 5.0, 8.0]
     assert int_points(g, 0.2) == [DecisionPoint("int", 2, 2.0, 0.2, 1), DecisionPoint("int", 2, 5.0, 0.2, 0)]
     assert int_points(g, 0.5) == [DecisionPoint("int", 2, 2.0, 0.5, 1)]
+
+
+def test_int_onset_outside_other_speakers_turn_dropped():
+    # Speaker 1 is vocal at 2 s and 6 s, but only 5-8 s is a Turn segment (the
+    # 1-3 s sound is, e.g., laughter): the onset at 2 s is not during their turn.
+    g = gold(
+        int_neg=[(2, 2.0, 2.5), (2, 6.0, 6.5)],
+        vocal1=[(1.0, 3.0), (5.0, 8.0)],
+        vocal2=[(2.0, 2.5), (6.0, 6.5)],
+        turns1=[(5.0, 8.0)],
+    )
+
+    assert [p.anchor_s for p in int_points(g, 0.2)] == [6.0]
+
+
+def test_int_speaker_sound_spanning_onset_must_last():
+    # Speaker 1's sound around the onset ends at 2.1 s; another starts right
+    # after, but the decision needs the sound that spans the onset to last until
+    # +0.2, so the speaker's reaction cannot leak through a new sound.
+    g = gold(
+        int_neg=[(2, 2.0, 2.5)],
+        vocal1=[(0.0, 2.1), (2.1, 5.0)],
+        vocal2=[(2.0, 2.5)],
+        turns1=[(0.0, 5.0)],
+    )
+
+    assert int_points(g, 0.0) == [DecisionPoint("int", 2, 2.0, 0.0, 0)]
+    assert int_points(g, 0.2) == []
 
 
 # ---- scoring -----------------------------------------------------------------
