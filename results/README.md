@@ -28,3 +28,10 @@ predictions or operating points change.
   ```
 
   The leaderboard site serves a copy of this file too.
+- `v2-dev-decision-points.json`: every v2 decision point on dev (task, speaker,
+  anchor, offset, label), for checking a model against the items it is scored
+  on. Test points stay hidden.
+
+  ```
+  uv run python -m turnbench.v2.points export > results/v2-dev-decision-points.json
+  ```
