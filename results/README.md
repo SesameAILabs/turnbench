@@ -19,3 +19,12 @@ predictions or operating points change.
   The second step merges the per-conversation-type breakdown (`by_type`,
   `types`) into the same file. The leaderboard site serves a copy of this
   file; re-sync it after regenerating.
+- `leaderboard-v2-test.json`: the v2 test leaderboard (`docs/V2.md`) over every
+  baseline with dev and test probabilities, scored at the hidden test decision
+  points:
+
+  ```
+  uv run python -m turnbench.v2.leaderboard --json results/leaderboard-v2-test.json
+  ```
+
+  The leaderboard site serves a copy of this file too.

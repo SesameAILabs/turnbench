@@ -1,0 +1,280 @@
+{
+  "split": "test",
+  "dataset": "mundo-ai/turn-benchmark-test-golden",
+  "primary_offset_s": 0.2,
+  "offsets_s": {
+    "eot": [
+      0.0,
+      0.2,
+      0.5
+    ],
+    "int": [
+      0.0,
+      0.2,
+      0.5
+    ]
+  },
+  "threshold_rule": "best balanced accuracy on the dev decision points at the primary offset",
+  "models": [
+    {
+      "model": "vap",
+      "eot": {
+        "auc": {
+          "0": 0.731584,
+          "200": 0.822406,
+          "500": 0.846187
+        },
+        "threshold": 0.250958,
+        "balanced_accuracy": 0.741964,
+        "n_positive": 953,
+        "n_negative": 1101,
+        "mid_sentence_rate": 0.732555
+      },
+      "int": {
+        "auc": {
+          "0": 0.625357,
+          "200": 0.800722,
+          "500": 0.891884
+        },
+        "threshold": 0.377014,
+        "balanced_accuracy": 0.756826,
+        "n_positive": 735,
+        "n_negative": 11719
+      }
+    },
+    {
+      "model": "espnet_turntaking_perchannel",
+      "eot": {
+        "auc": {
+          "0": 0.743742,
+          "200": 0.815048,
+          "500": 0.797536
+        },
+        "threshold": 0.062483,
+        "balanced_accuracy": 0.739454,
+        "n_positive": 953,
+        "n_negative": 1101,
+        "mid_sentence_rate": 0.786731
+      },
+      "int": {
+        "auc": {
+          "0": 0.603517,
+          "200": 0.704978,
+          "500": 0.684273
+        },
+        "threshold": 0.021037,
+        "balanced_accuracy": 0.638082,
+        "n_positive": 735,
+        "n_negative": 11719
+      }
+    },
+    {
+      "model": "mimi_endpointer",
+      "eot": {
+        "auc": {
+          "0": 0.615164,
+          "200": 0.801012,
+          "500": 0.757156
+        },
+        "threshold": 0.2465,
+        "balanced_accuracy": 0.738819,
+        "n_positive": 953,
+        "n_negative": 1101,
+        "mid_sentence_rate": 0.648837
+      },
+      "int": {
+        "auc": {
+          "0": 0.532923,
+          "200": 0.677994,
+          "500": 0.748724
+        },
+        "threshold": 0.150474,
+        "balanced_accuracy": 0.611348,
+        "n_positive": 735,
+        "n_negative": 11719
+      }
+    },
+    {
+      "model": "espnet_turntaking",
+      "eot": {
+        "auc": {
+          "0": 0.754033,
+          "200": 0.785541,
+          "500": 0.510318
+        },
+        "threshold": 0.041589,
+        "balanced_accuracy": 0.725801,
+        "n_positive": 953,
+        "n_negative": 1101,
+        "mid_sentence_rate": 0.885955
+      },
+      "int": {
+        "auc": {
+          "0": 0.543689,
+          "200": 0.768995,
+          "500": 0.695262
+        },
+        "threshold": 0.016422,
+        "balanced_accuracy": 0.721923,
+        "n_positive": 735,
+        "n_negative": 11719
+      }
+    },
+    {
+      "model": "wavlm_large_anchor",
+      "eot": {
+        "auc": {
+          "0": 0.656029,
+          "200": 0.722517,
+          "500": 0.724342
+        },
+        "threshold": 0.547381,
+        "balanced_accuracy": 0.654518,
+        "n_positive": 953,
+        "n_negative": 1101,
+        "mid_sentence_rate": 0.507214
+      },
+      "int": {
+        "auc": {
+          "0": 0.712872,
+          "200": 0.812084,
+          "500": 0.885616
+        },
+        "threshold": 0.445356,
+        "balanced_accuracy": 0.745505,
+        "n_positive": 735,
+        "n_negative": 11719
+      }
+    },
+    {
+      "model": "wavlm_large_causal",
+      "eot": {
+        "auc": {
+          "0": 0.682679,
+          "200": 0.718642,
+          "500": 0.710594
+        },
+        "threshold": 0.405991,
+        "balanced_accuracy": 0.653714,
+        "n_positive": 953,
+        "n_negative": 1101,
+        "mid_sentence_rate": 0.622534
+      },
+      "int": {
+        "auc": {
+          "0": 0.655739,
+          "200": 0.703008,
+          "500": 0.777195
+        },
+        "threshold": 0.051253,
+        "balanced_accuracy": 0.650029,
+        "n_positive": 735,
+        "n_negative": 11719
+      }
+    },
+    {
+      "model": "vad_logistic",
+      "eot": {
+        "auc": {
+          "0": 0.705546,
+          "200": 0.718379,
+          "500": 0.680756
+        },
+        "threshold": 0.405494,
+        "balanced_accuracy": 0.655483,
+        "n_positive": 953,
+        "n_negative": 1101,
+        "mid_sentence_rate": 0.495142
+      },
+      "int": {
+        "auc": {
+          "0": 0.53451,
+          "200": 0.745101,
+          "500": 0.803494
+        },
+        "threshold": 0.0964,
+        "balanced_accuracy": 0.693181,
+        "n_positive": 735,
+        "n_negative": 11719
+      }
+    },
+    {
+      "model": "wavlm_base_causal",
+      "eot": {
+        "auc": {
+          "0": 0.685533,
+          "200": 0.697845,
+          "500": 0.686465
+        },
+        "threshold": 0.689857,
+        "balanced_accuracy": 0.627915,
+        "n_positive": 953,
+        "n_negative": 1101,
+        "mid_sentence_rate": 0.572382
+      },
+      "int": {
+        "auc": {
+          "0": 0.715885,
+          "200": 0.779524,
+          "500": 0.828041
+        },
+        "threshold": 0.030066,
+        "balanced_accuracy": 0.704627,
+        "n_positive": 735,
+        "n_negative": 11719
+      }
+    },
+    {
+      "model": "kyutai_semantic_vad",
+      "eot": {
+        "auc": {
+          "0": 0.6359,
+          "200": 0.694232,
+          "500": 0.762002
+        },
+        "threshold": 0.0718,
+        "balanced_accuracy": 0.650931,
+        "n_positive": 953,
+        "n_negative": 1101,
+        "mid_sentence_rate": 0.555599
+      },
+      "int": {
+        "auc": {
+          "0": 0.485277,
+          "200": 0.544734,
+          "500": 0.821019
+        },
+        "threshold": 0.829105,
+        "balanced_accuracy": 0.569439,
+        "n_positive": 735,
+        "n_negative": 11719
+      }
+    },
+    {
+      "model": "smart_turn_v3",
+      "eot": {
+        "auc": {
+          "0": 0.501787,
+          "200": 0.501931,
+          "500": 0.501991
+        },
+        "threshold": 0.603047,
+        "balanced_accuracy": 0.501261,
+        "n_positive": 953,
+        "n_negative": 1101,
+        "mid_sentence_rate": 0.044754
+      },
+      "int": {
+        "auc": {
+          "0": 0.465147,
+          "200": 0.601446,
+          "500": 0.662043
+        },
+        "threshold": 0.994,
+        "balanced_accuracy": 0.599155,
+        "n_positive": 735,
+        "n_negative": 11719
+      }
+    }
+  ]
+}
