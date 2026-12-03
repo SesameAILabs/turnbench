@@ -3,8 +3,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![arXiv](https://img.shields.io/badge/arXiv-2608.25218-b31b1b.svg)](https://arxiv.org/abs/2608.25218)
 
-A turn-taking benchmark for **end-of-turn (EOT)** and **interruption (INT)** detection in recorded, two-channel human conversations, scored on recall,
-false-positive rate, and detection latency. This corpus contains 154 dyadic
+A turn-taking benchmark for **end-of-turn (EOT)** and **interruption (INT)** detection in recorded, two-channel human
+conversations. This corpus contains 154 dyadic
 conversations (~30 h, 106 speakers, 6 conversation types), each
 triple-annotated.
 
@@ -13,16 +13,20 @@ triple-annotated.
 
 ## Submission
 
-A submission is a single `predictions.json` containing the timestamps of your model's EOT and INT detections for each conversation and speaker.
+A submission is your model's per-frame EOT and INT probabilities for every conversation and speaker, on dev and test,
+scored at hidden decision points (v2).
 
 ```bash
 uv sync
-uv run python -m turnbench.score predictions.json     # score on the public dev set
+uv run python -m turnbench.v2.check <dir>                                       # validate the four probabilities files
+uv run python -m turnbench.v2.score --eot probs-eot.json --int probs-int.json   # score on the public dev set
 ```
 
-- Format and rules on causality: [`docs/SUBMISSION_FORMAT.md`](docs/SUBMISSION_FORMAT.md)
-- Scoring methodology: [`turnbench/README.md`](turnbench/README.md)
-- A worked reference implementation: [`baselines/rms_vad/predict.py`](baselines/rms_vad/predict.py)
+- Format, metrics and how to submit: [`docs/V2.md`](docs/V2.md)
+- A worked reference implementation: [`baselines/vad_logistic/predict.py`](baselines/vad_logistic/predict.py)
+
+The original event-based track (v1, [`docs/SUBMISSION_FORMAT.md`](docs/SUBMISSION_FORMAT.md),
+[`turnbench/README.md`](turnbench/README.md)) is closed to new entries; its leaderboard stays online as a legacy track.
 
 ## Dataset
 

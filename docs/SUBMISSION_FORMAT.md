@@ -1,5 +1,9 @@
 # Submission format
 
+> **v1 is closed to new entries.** New submissions go to the v2 track:
+> [`docs/V2.md`](V2.md). This document describes v1, kept so that its
+> leaderboard stays reproducible.
+
 Turn-taking evaluation for conversational audio models: detecting
 **end-of-turn (EOT)** and **interruption (INT)** events in two-channel
 recorded conversations, scored on recall, false-positive rate, and detection
@@ -99,7 +103,7 @@ A reference baseline emits a valid predictions file:
 uv run python -m baselines.rms_vad.predict --out rms_vad_predictions.json
 ```
 
-## Submission policy
+## Submission policy (v1, closed to new entries)
 
 For an official submission, email turnbench@sesame.com with:
 

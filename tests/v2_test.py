@@ -9,7 +9,9 @@ import pytest
 
 from turnbench.data import Dataset
 from turnbench.gold import AnchorEvent, ConversationEvents, Interval
-from turnbench.sweep import ProbsFile
+from turnbench.durations import load_durations
+from turnbench.sweep import ProbsFile, frame_count
+from turnbench.v2.check import check_file
 from turnbench.v2.points import ConversationGold, DecisionPoint, eot_points, int_points
 from turnbench.v2.score import (
     auc,
@@ -226,3 +228,30 @@ def test_score_probs_end_to_end():
     primary = {(r.task, r.offset_s): r for r in scores.results}
     assert (primary[("eot", 0.2)].n_positive, primary[("eot", 0.2)].n_negative) == (1, 1)
     assert primary[("eot", 0.2)].balanced_accuracy == 1.0
+
+
+# ---- pre-submission check ----------------------------------------------------
+
+
+def write_probs(path, task: str, split: str, drop: int = 0) -> None:
+    """A valid probabilities file for every conversation of `split` at 1 Hz, minus `drop` frames on one array."""
+    entries = []
+    for cid, duration_s in load_durations(split).items():
+        prob = [0.5] * frame_count(duration_s, 1.0)
+        entries.append({"conversation_id": cid, "speaker_1": {"prob": prob}, "speaker_2": {"prob": prob}})
+    entries[0]["speaker_1"] = {"prob": entries[0]["speaker_1"]["prob"][drop:]}
+    payload = {"schema_version": 1, "task": task, "frame_rate_hz": 1.0, "probs": entries}
+    path.write_text(ProbsFile.model_validate(payload).model_dump_json())
+
+
+def test_check_accepts_valid_file_and_rejects_wrong_task_split_or_grid(tmp_path):
+    write_probs(tmp_path / "eot.json", "eot", "test")
+    write_probs(tmp_path / "short.json", "eot", "test", drop=1)
+
+    check_file(tmp_path / "eot.json", "eot", "test")
+    with pytest.raises(ValueError, match="task"):
+        check_file(tmp_path / "eot.json", "int", "test")
+    with pytest.raises(ValueError):
+        check_file(tmp_path / "eot.json", "eot", "dev")  # test conversations do not cover dev
+    with pytest.raises(ValueError):
+        check_file(tmp_path / "short.json", "eot", "test")
