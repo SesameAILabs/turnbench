@@ -19,12 +19,6 @@ Metrics per task and decision offset:
                        PRIMARY_OFFSET_S.
     balanced_accuracy  at the declared threshold (prob > threshold = positive):
                        calibration, separate from discrimination.
-    mid_sentence_rate  EOT only, at the declared threshold: the share of the
-                       speaker's Turn segments (longer than MID_SENTENCE_MARGIN_S)
-                       with a commit-rule fire at least MID_SENTENCE_MARGIN_S
-                       before the segment ends. Decision points sit in mutual
-                       silence, so they cannot see a model that talks over the
-                       user; this column does. Shown, not ranked.
 
 Usage:
     python -m turnbench.v2.score --eot probs-eot.json --int probs-int.json
@@ -43,7 +37,7 @@ from rich.console import Console
 from rich.table import Table
 
 from turnbench.data import DEV_DATASET, Dataset, conversation, conversation_ids, resolve_dataset
-from turnbench.sweep import ProbsFile, commit_events, load_probs, validate_probs
+from turnbench.sweep import ProbsFile, load_probs, validate_probs
 from turnbench.v2.points import (
     EOT_OFFSETS_S,
     INT_OFFSETS_S,
@@ -55,7 +49,6 @@ from turnbench.v2.points import (
     int_points,
 )
 
-MID_SENTENCE_MARGIN_S = 0.5
 OFFSETS_S = {"eot": EOT_OFFSETS_S, "int": INT_OFFSETS_S}
 
 
@@ -94,20 +87,6 @@ def best_threshold(labels: np.ndarray, scores: np.ndarray, n: int = 401) -> floa
     return float(max(candidates, key=lambda threshold: balanced_accuracy(labels, scores, threshold)))
 
 
-def mid_sentence_counts(
-    prob: np.ndarray, frame_rate_hz: float, threshold: float, segments: list[tuple[float, float]]
-) -> tuple[int, int]:
-    """(segments with a fire at least MID_SENTENCE_MARGIN_S before their end, segments long enough to count)."""
-    fires = np.asarray(commit_events(prob.tolist(), frame_rate_hz, threshold))
-    fired = counted = 0
-    for start, end in segments:
-        if end - start <= MID_SENTENCE_MARGIN_S:
-            continue
-        counted += 1
-        fired += bool(((fires >= start) & (fires <= end - MID_SENTENCE_MARGIN_S)).any())
-    return fired, counted
-
-
 @dataclass
 class TaskItems:
     """Labels and scores of one task at one offset, pooled over conversations."""
@@ -134,7 +113,6 @@ class TaskResult:
 @dataclass(frozen=True)
 class V2Scores:
     results: list[TaskResult]
-    mid_sentence_rate: float  # EOT, nan without a declared EOT threshold
 
     def rank_auc(self, task: str) -> float:
         return next(r.auc for r in self.results if r.task == task and r.offset_s == PRIMARY_OFFSET_S)
@@ -165,7 +143,6 @@ def score_probs(
     thresholds = {"eot": eot_threshold, "int": int_threshold}
     arrays = {task: speaker_arrays(probs) for task, probs in files.items() if probs is not None}
     items = {(task, offset_s): TaskItems() for task in arrays for offset_s in OFFSETS_S[task]}
-    fired = counted = 0
     for conversation_id in conversation_ids(dataset):
         gold = golds[conversation_id] if golds is not None else conversation_gold(conversation(dataset, conversation_id))
         for task, by_conversation in arrays.items():
@@ -174,11 +151,6 @@ def score_probs(
             make = eot_points if task == "eot" else int_points
             for offset_s in OFFSETS_S[task]:
                 items[(task, offset_s)].add(make(gold, offset_s), probs, frame_rate_hz)
-            if task == "eot" and eot_threshold is not None:
-                for speaker in (1, 2):
-                    f, c = mid_sentence_counts(probs[speaker], frame_rate_hz, eot_threshold, gold.turn_segments[speaker])
-                    fired += f
-                    counted += c
     results = []
     for (task, offset_s), task_items in items.items():
         labels = np.asarray(task_items.labels, dtype=np.int64)
@@ -194,7 +166,7 @@ def score_probs(
                 balanced_accuracy=balanced_accuracy(labels, scores, threshold) if threshold is not None else float("nan"),
             )
         )
-    return V2Scores(results, fired / counted if counted else float("nan"))
+    return V2Scores(results)
 
 
 def load_validated(path: Path, task: str, dataset: Dataset) -> ProbsFile:
@@ -242,10 +214,7 @@ def main(
             f"[bold]{cell(r.auc)}[/]" if primary else cell(r.auc),
             cell(r.balanced_accuracy),
         )
-    console = Console()
-    console.print(table)
-    if eot is not None:
-        console.print(f"EOT mid-sentence fire rate at the declared threshold: {cell(scores.mid_sentence_rate, '.1%')}")
+    Console().print(table)
 
 
 if __name__ == "__main__":

@@ -14,7 +14,6 @@ from turnbench.v2.points import ConversationGold, DecisionPoint, eot_points, int
 from turnbench.v2.score import (
     auc,
     balanced_accuracy,
-    mid_sentence_counts,
     prob_at,
     score_probs,
 )
@@ -188,16 +187,6 @@ def test_balanced_accuracy_uses_strict_threshold():
     assert balanced_accuracy(labels, scores, 0.95) == pytest.approx(0.5)
 
 
-def test_mid_sentence_counts_fire_before_margin_only():
-    prob = np.zeros(100)  # 10 Hz, 10 s
-    prob[20] = 1.0  # rising edge at frame 20 -> fire at 2.1 s
-    segments = [(0.0, 3.0), (4.0, 6.0), (7.0, 7.3)]  # fire inside the first, none in the second, third too short
-
-    assert mid_sentence_counts(prob, 10.0, 0.5, segments) == (1, 2)
-    # A fire within the last 0.5 s of a segment is not mid-sentence.
-    assert mid_sentence_counts(prob, 10.0, 0.5, [(0.0, 2.5)]) == (0, 1)
-
-
 def test_score_probs_end_to_end():
     g = gold(
         eot_pos=[(1, 5.0)],
@@ -211,7 +200,6 @@ def test_score_probs_end_to_end():
     # 10 Hz, 9 s. EOT: high at the shift point (5.2 s), low at the hold point (2.2 s).
     eot = np.zeros(90)
     eot[45:60] = 0.9
-    eot[10:12] = 0.7  # a fire at 1.1 s, mid-sentence in the 0-2 s segment
     inter = np.zeros(90)
     inter[35:40] = 0.8  # the interruption at 3.5 s
     payload = lambda task, s1, s2: ProbsFile.model_validate(
@@ -238,4 +226,3 @@ def test_score_probs_end_to_end():
     primary = {(r.task, r.offset_s): r for r in scores.results}
     assert (primary[("eot", 0.2)].n_positive, primary[("eot", 0.2)].n_negative) == (1, 1)
     assert primary[("eot", 0.2)].balanced_accuracy == 1.0
-    assert scores.mid_sentence_rate == pytest.approx(0.5)  # 1 of 2 Turn segments

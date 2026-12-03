@@ -27,8 +27,7 @@
         "threshold": 0.250958,
         "balanced_accuracy": 0.741964,
         "n_positive": 953,
-        "n_negative": 1101,
-        "mid_sentence_rate": 0.732555
+        "n_negative": 1101
       },
       "int": {
         "auc": {
@@ -53,8 +52,7 @@
         "threshold": 0.062483,
         "balanced_accuracy": 0.739454,
         "n_positive": 953,
-        "n_negative": 1101,
-        "mid_sentence_rate": 0.786731
+        "n_negative": 1101
       },
       "int": {
         "auc": {
@@ -79,8 +77,7 @@
         "threshold": 0.2465,
         "balanced_accuracy": 0.738819,
         "n_positive": 953,
-        "n_negative": 1101,
-        "mid_sentence_rate": 0.648837
+        "n_negative": 1101
       },
       "int": {
         "auc": {
@@ -105,8 +102,7 @@
         "threshold": 0.041589,
         "balanced_accuracy": 0.725801,
         "n_positive": 953,
-        "n_negative": 1101,
-        "mid_sentence_rate": 0.885955
+        "n_negative": 1101
       },
       "int": {
         "auc": {
@@ -131,8 +127,7 @@
         "threshold": 0.547381,
         "balanced_accuracy": 0.654518,
         "n_positive": 953,
-        "n_negative": 1101,
-        "mid_sentence_rate": 0.507214
+        "n_negative": 1101
       },
       "int": {
         "auc": {
@@ -157,8 +152,7 @@
         "threshold": 0.405991,
         "balanced_accuracy": 0.653714,
         "n_positive": 953,
-        "n_negative": 1101,
-        "mid_sentence_rate": 0.622534
+        "n_negative": 1101
       },
       "int": {
         "auc": {
@@ -183,8 +177,7 @@
         "threshold": 0.405494,
         "balanced_accuracy": 0.655483,
         "n_positive": 953,
-        "n_negative": 1101,
-        "mid_sentence_rate": 0.495142
+        "n_negative": 1101
       },
       "int": {
         "auc": {
@@ -209,8 +202,7 @@
         "threshold": 0.689857,
         "balanced_accuracy": 0.627915,
         "n_positive": 953,
-        "n_negative": 1101,
-        "mid_sentence_rate": 0.572382
+        "n_negative": 1101
       },
       "int": {
         "auc": {
@@ -235,8 +227,7 @@
         "threshold": 0.0718,
         "balanced_accuracy": 0.650931,
         "n_positive": 953,
-        "n_negative": 1101,
-        "mid_sentence_rate": 0.555599
+        "n_negative": 1101
       },
       "int": {
         "auc": {
@@ -261,8 +252,7 @@
         "threshold": 0.603047,
         "balanced_accuracy": 0.501261,
         "n_positive": 953,
-        "n_negative": 1101,
-        "mid_sentence_rate": 0.044754
+        "n_negative": 1101
       },
       "int": {
         "auc": {

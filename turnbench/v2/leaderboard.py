@@ -10,7 +10,6 @@ PRIMARY_OFFSET_S. Needs the test gold (GOLD_DATASET, gated: HF token).
 """
 
 import json
-import math
 from pathlib import Path
 from typing import Annotated
 
@@ -82,7 +81,6 @@ def entry(dev_golds, test_golds, test_dataset, name: str) -> dict:
             "n_positive": primary.n_positive,
             "n_negative": primary.n_negative,
         }
-    out["eot"]["mid_sentence_rate"] = round(scores.mid_sentence_rate, 6)
     return out
 
 
@@ -102,14 +100,14 @@ def main(
 
     primary = f"{PRIMARY_OFFSET_S * 1000:.0f}"
     table = Table(title=f"TurnBench v2 — test — rank: EOT AUC at +{primary} ms", title_justify="left")
-    for column in ("model", "EOT AUC +0", f"EOT AUC +{primary}", "EOT AUC +500", "EOT bal acc", "EOT mid-sentence",
+    for column in ("model", "EOT AUC +0", f"EOT AUC +{primary}", "EOT AUC +500", "EOT bal acc",
                    "INT AUC +0", f"INT AUC +{primary}", "INT AUC +500", "INT bal acc"):
         table.add_column(column, justify="right")
     for m in models:
         e, i = m["eot"], m["int"]
         table.add_row(
             m["model"], f"{e['auc']['0']:.3f}", f"[bold]{e['auc'][primary]:.3f}[/]", f"{e['auc']['500']:.3f}",
-            f"{e['balanced_accuracy']:.3f}", f"{e['mid_sentence_rate']:.0%}" if not math.isnan(e["mid_sentence_rate"]) else "—",
+            f"{e['balanced_accuracy']:.3f}",
             f"{i['auc']['0']:.3f}", f"{i['auc'][primary]:.3f}", f"{i['auc']['500']:.3f}", f"{i['balanced_accuracy']:.3f}",
         )
     console.print(table)
