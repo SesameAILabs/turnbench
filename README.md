@@ -26,7 +26,8 @@ uv run python -m turnbench.v2.score --eot probs-eot.json --int probs-int.json   
 - A worked reference implementation: [`baselines/vad_logistic/predict.py`](baselines/vad_logistic/predict.py)
 
 The original event-based track (v1, [`docs/SUBMISSION_FORMAT.md`](docs/SUBMISSION_FORMAT.md),
-[`turnbench/README.md`](turnbench/README.md)) is closed to new entries; its leaderboard stays online as a legacy track.
+[`turnbench/README.md`](turnbench/README.md)) is closed to new entries, because it can be topped without a turn-taking
+model ([Skantze, 2026](https://arxiv.org/abs/2612.05869)); its leaderboard stays online as a legacy track.
 
 ## Dataset
 

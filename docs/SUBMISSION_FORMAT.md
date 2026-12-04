@@ -1,7 +1,8 @@
 # Submission format
 
-> **v1 is closed to new entries.** New submissions go to the v2 track:
-> [`docs/V2.md`](V2.md). This document describes v1, kept so that its
+> **v1 is closed to new entries**, because it can be topped without a
+> turn-taking model ([Skantze, 2026](https://arxiv.org/abs/2612.05869)). New submissions go to the v2
+> track: [`docs/V2.md`](V2.md). This document describes v1, kept so that its
 > leaderboard stays reproducible.
 
 Turn-taking evaluation for conversational audio models: detecting
