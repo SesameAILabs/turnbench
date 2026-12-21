@@ -17,8 +17,9 @@ Total: ~98 M parameters (3.8 M trainable, backbone frozen).
 
 The model runs in a **single causal forward pass** per speaker channel — no
 sliding windows. Each frame's prediction depends only on audio up to that
-frame. Frame rate: 25 Hz (40 ms stride), first prediction at 200 ms.
-Declared lookahead: **0 ms**.
+frame. At 25 Hz, the first five frames (200 ms) are warm-up. The exporter
+sets these scores to zero and places the first prediction in frame 5, which
+ends at 240 ms. Declared lookahead: **0 ms**.
 
 ## Probability signals
 

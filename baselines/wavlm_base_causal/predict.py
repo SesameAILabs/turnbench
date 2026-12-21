@@ -33,6 +33,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
+from baselines.wavlm_grid import FIRST_FRAME_S, FRAME_HZ, snap as _snap  # noqa: E402
 from turnbench.data import DEV_DATASET, Conversation, conversation, conversation_ids, resolve_dataset  # noqa: E402
 from turnbench.submission import SCHEMA_VERSION, ConversationPrediction, SpeakerEvents, Submission  # noqa: E402
 from turnbench.sweep import ConversationProbs, ProbsFile, REFRACTORY_S, SpeakerProbs, commit_events  # noqa: E402
@@ -40,8 +41,6 @@ from turnbench.sweep import ConversationProbs, ProbsFile, REFRACTORY_S, SpeakerP
 HF_REPO = "ZhuoyanTao/causal-wavlm-turn-taking"
 CKPT_DIR = "tt_pred_base_turn_swbd_res"
 SR = 16000
-FRAME_HZ = 25.0        # 40 ms stride after stride-2 subsampling
-FIRST_FRAME_S = 0.20   # skip first 200 ms (5 frames)
 C_IDX, NA_IDX, I_IDX, BC_IDX, T_IDX = 0, 1, 2, 3, 4
 
 # Operating point (rule 2: highest recall at fp_rate ≤ 0.1, from turnbench.sweep)
@@ -153,13 +152,6 @@ def _eot_score(probs: np.ndarray) -> np.ndarray:
 def _int_score(probs: np.ndarray) -> np.ndarray:
     """INT = P(I)."""
     return probs[:, I_IDX].astype(np.float32)
-
-
-def _snap(score: np.ndarray, expected: int) -> list[float]:
-    """Truncate or pad to canonical frame count."""
-    if len(score) >= expected:
-        return score[:expected].tolist()
-    return np.pad(score, (0, expected - len(score))).tolist()
 
 
 def predict(conv: Conversation, device: str):
