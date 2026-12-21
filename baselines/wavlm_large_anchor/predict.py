@@ -37,6 +37,7 @@ import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
+from baselines.wavlm_grid import FIRST_FRAME_S, FRAME_HZ, snap as _snap  # noqa: E402
 from turnbench.data import DEV_DATASET, Conversation, conversation, conversation_ids, resolve_dataset  # noqa: E402
 from turnbench.submission import SCHEMA_VERSION, ConversationPrediction, SpeakerEvents, Submission  # noqa: E402
 from turnbench.sweep import ConversationProbs, ProbsFile, REFRACTORY_S, SpeakerProbs, commit_events  # noqa: E402
@@ -44,8 +45,6 @@ from turnbench.sweep import ConversationProbs, ProbsFile, REFRACTORY_S, SpeakerP
 HF_REPO = "ZhuoyanTao/causal-wavlm-turn-taking"
 CKPT_DIR = "universa_turn_taking_only_turn_a40"
 SR = 16000
-FRAME_HZ = 25.0        # 40 ms stride
-FIRST_FRAME_S = 0.20   # 200 ms warm-up skip
 CONTEXT_S = 4.0         # sliding window context
 STRIDE_S = 0.04         # 40 ms stride per frame
 BATCH_SIZE = 64         # windows per forward pass
@@ -201,12 +200,6 @@ def _eot_score(probs: np.ndarray) -> np.ndarray:
 def _int_score(probs: np.ndarray) -> np.ndarray:
     """INT = 1 - P(C)."""
     return (1.0 - probs[:, C_IDX]).astype(np.float32)
-
-
-def _snap(score: np.ndarray, expected: int) -> list[float]:
-    if len(score) >= expected:
-        return score[:expected].tolist()
-    return np.pad(score, (0, expected - len(score))).tolist()
 
 
 def predict(conv: Conversation, device: str):

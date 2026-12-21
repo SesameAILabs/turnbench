@@ -18,8 +18,9 @@ WavLM-Large (frozen)
 
 Total: ~628 M parameters (313 M trainable). Within each 4 s window, attention
 is bidirectional, but windows are independent and each ends at the current time,
-so no future audio is ever observed. Frame rate: 25 Hz (40 ms stride), first
-prediction at 200 ms. Declared lookahead: **0 ms**.
+so no future audio is ever observed. At 25 Hz, the first five frames
+(200 ms) are warm-up. The exporter sets these scores to zero and places the
+first prediction in frame 5, which ends at 240 ms. Declared lookahead: **0 ms**.
 
 ## Probability signals
 
